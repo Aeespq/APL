@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analizador Farm raids</title>
+    <title>Analizador Farm raids - Dificultades</title>
     <style>
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            max-width: 900px;
+            max-width: 1000px;
             margin: 0 auto;
             padding: 20px;
             background: #1a1a2e;
@@ -22,19 +22,28 @@
             margin-bottom: 20px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
-        .zone-card {
+        .difficulty-card {
             border: 2px solid #0f3460;
             border-radius: 8px;
             padding: 15px;
-            margin-top: 10px;
+            margin-top: 15px;
             background: #0f172a;
         }
-        .zone-card h4 {
-            margin: 0 0 10px 0;
-            color: #00d9ff;
-            display: flex;
-            justify-content: space-between;
+        .difficulty-card h3 {
+            margin-top: 0;
+            color: #38bdf8;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 8px;
+        }
+        .attempt-row {
+            display: grid;
+            grid-template-columns: 2fr 2fr auto;
+            gap: 10px;
             align-items: center;
+            margin-bottom: 8px;
+            background: #1e293b;
+            padding: 8px;
+            border-radius: 6px;
         }
         .saved-zone-card {
             border: 2px solid #1e3a8a;
@@ -43,36 +52,29 @@
             margin-top: 10px;
             background: #111827;
         }
-        input, textarea, select {
+        input, select {
             width: 100%;
-            padding: 10px;
-            margin: 5px 0;
+            padding: 8px;
             border: 1px solid #4a4a6a;
             border-radius: 5px;
             background: #0f0f23;
             color: #fff;
             font-size: 14px;
         }
-        input[type="number"] { width: auto; }
-        textarea { min-height: 80px; resize: vertical; }
         button {
             background: #00d9ff;
             color: #000;
             border: none;
-            padding: 12px 24px;
+            padding: 10px 20px;
             border-radius: 8px;
             font-weight: bold;
             cursor: pointer;
-            margin-top: 10px;
-            width: 100%;
             transition: background 0.2s;
         }
         button:hover { background: #00b8d9; }
         button.danger {
             background: #e94560;
             color: #fff;
-            width: auto;
-            margin-top: 0;
             padding: 6px 12px;
             font-size: 12px;
         }
@@ -80,7 +82,6 @@
         button.secondary {
             background: #4a5568;
             color: #fff;
-            width: auto;
         }
         button.secondary:hover { background: #2d3748; }
         #results {
@@ -107,13 +108,13 @@
             border-bottom: 1px solid #334155;
         }
         th { color: #38bdf8; font-weight: 600; }
-        .median-badge {
+        .badge {
             background: #f59e0b;
             color: #000;
             padding: 4px 8px;
             border-radius: 12px;
             font-weight: bold;
-            font-size: 0.9em;
+            font-size: 0.85em;
         }
         .actions-bar {
             display: flex;
@@ -121,62 +122,72 @@
             margin-top: 15px;
         }
         @media (max-width: 600px) {
-            .zone-card { padding: 10px; }
-            body { padding: 10px; }
+            .attempt-row { grid-template-columns: 1fr; }
             .actions-bar { flex-direction: column; }
         }
     </style>
 </head>
 <body>
-    <h1>🎮 Analizador de Farm - Raids</h1>
+    <h1>🎮 Analizador de Farm - Raids por Dificultad</h1>
 
     <div class="section">
-        <h2>📋 Ingresar Nueva Zona</h2>
-        <label>Nombre de la Zona:</label>
-        <input type="text" id="zoneName" placeholder="Ej: Zona A, Caverna del Fuego, etc.">
+        <h2>📋 Ingresar Raid (Zona)</h2>
+        <label>Nombre de la Raid / Zona:</label>
+        <input type="text" id="zoneName" placeholder="Ej: Zona Golem, Caverna de Fuego, etc.">
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
-            <h3 style="margin: 0; color: #38bdf8;">Tiempos y Valores de Raids</h3>
-            <span id="raidCounterBadge" style="background: #334155; padding: 4px 10px; border-radius: 12px; font-size: 0.85em;">0 raids agregados (Mín. recomendado: 15)</span>
+        <!-- Dificultad Normal -->
+        <div class="difficulty-card" data-diff="normal">
+            <h3>🟢 Dificultad: Normal</h3>
+            <div id="attempts-normal"></div>
+            <button onclick="addAttempt('normal')" class="secondary" style="margin-top: 5px;">➕ Agregar Intento Normal</button>
         </div>
 
-        <div id="raidFieldsContainer">
-            <!-- Campos dinámicos para cada raid -->
+        <!-- Dificultad Hard -->
+        <div class="difficulty-card" data-diff="hard">
+            <h3>🟠 Dificultad: Hard</h3>
+            <div id="attempts-hard"></div>
+            <button onclick="addAttempt('hard')" class="secondary" style="margin-top: 5px;">➕ Agregar Intento Hard</button>
         </div>
 
-        <div class="actions-bar">
-            <button onclick="addRaidField()" class="secondary">➕ Agregar Raid</button>
-            <button onclick="analyzeZones()" style="flex: 2;">📊 Analizar y Guardar Zona</button>
+        <!-- Dificultad Nightmare -->
+        <div class="difficulty-card" data-diff="nightmare">
+            <h3>🔴 Dificultad: Nightmare</h3>
+            <div id="attempts-nightmare"></div>
+            <button onclick="addAttempt('nightmare')" class="secondary" style="margin-top: 5px;">➕ Agregar Intento Nightmare</button>
+        </div>
+
+        <div class="actions-bar" style="margin-top: 20px;">
+            <button onclick="analyzeRaid()" style="flex: 1; padding: 14px; font-size: 1.1em;">📊 Analizar Eficiencia a 1 Hora</button>
         </div>
     </div>
 
     <div class="section" id="savedZonesSection">
-        <h2>📁 Zonas Guardadas</h2>
+        <h2>📁 Raids Guardadas</h2>
         <div id="savedZonesContainer">
-            <p style="color: #94a3b8; font-style: italic;">No hay zonas guardadas todavía.</p>
+            <p style="color: #94a3b8; font-style: italic;">No hay raids guardadas todavía.</p>
         </div>
         <button onclick="clearAllData()" class="danger" style="margin-top: 15px; width: auto;">🗑️ Borrar Todos los Datos</button>
     </div>
 
     <div class="section">
-        <h2>📊 Resultados y Estadísticas</h2>
+        <h2>📊 Resultados de Eficiencia (Rendimiento por 1 Hora)</h2>
         <div id="results">
             <table>
                 <thead>
                     <tr>
-                        <th>Zona</th>
-                        <th>Raids</th>
-                        <th>Mediana</th>
-                        <th>Promedio</th>
-                        <th>Valor Total</th>
-                        <th>Eficiencia</th>
+                        <th>Dificultad</th>
+                        <th>Intentos</th>
+                        <th>Tiempo Promedio</th>
+                        <th>Recompensa Prom.</th>
+                        <th>Ganancia por 1 Hora</th>
+                        <th>Estado</th>
                     </tr>
                 </thead>
                 <tbody id="resultsTable"></tbody>
             </table>
 
             <div id="bestZoneBanner" class="result-item" style="margin-top: 20px;">
-                <h3 style="margin:0; color:#4ade80;">✅ Zona recomendada para farmear:</h3>
+                <h3 style="margin:0; color:#4ade80;">✅ Mejor Dificultad para Farmear (1 Hora):</h3>
                 <p id="bestZoneText" style="font-size:1.2em; margin:10px 0; font-weight: bold;"></p>
             </div>
 
@@ -185,64 +196,50 @@
     </div>
 
     <script>
-        let raidCount = 0;
+        let attemptCounters = { normal: 0, hard: 0, nightmare: 0 };
 
-        function updateRaidCounter() {
-            const count = document.querySelectorAll('.raid-card').length;
-            const badge = document.getElementById('raidCounterBadge');
-            badge.textContent = `${count} raids agregados (Mín. recomendado: 15)`;
-            if (count >= 15) {
-                badge.style.background = '#065f46';
-                badge.style.color = '#34d399';
-            } else {
-                badge.style.background = '#334155';
-                badge.style.color = '#e2e8f0';
-            }
-        }
+        function addAttempt(diff, presetTime = '', presetValue = '') {
+            attemptCounters[diff]++;
+            const id = `${diff}-${attemptCounters[diff]}`;
+            const container = document.getElementById(`attempts-${diff}`);
+            const attemptNum = container.children.length + 1;
 
-        function addRaidField(presetTime = '', presetValue = '') {
-            raidCount++;
-            const currentNumber = document.querySelectorAll('.raid-card').length + 1;
-            const container = document.getElementById('raidFieldsContainer');
             const div = document.createElement('div');
-            div.className = 'zone-card raid-card';
-            div.id = `raid-${raidCount}`;
+            div.className = 'attempt-row';
+            div.id = `row-${id}`;
             div.innerHTML = `
-                <h4>
-                    <span>Tiempo ${currentNumber} = (raid)</span>
-                    <button onclick="removeRaid(${raidCount})" class="danger">❌ Quitar</button>
-                </h4>
-                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
-                    <div>
-                        <label style="font-size: 0.85em; color: #94a3b8;">Tiempo (MM:SS.mmm, MM:SS o seg):</label>
-                        <input type="text" id="time-${raidCount}" value="${presetTime}" placeholder="Ej: 5:10.500 o 310.5">
-                    </div>
-                    <div>
-                        <label style="font-size: 0.85em; color: #94a3b8;">Valor obtenido:</label>
-                        <input type="number" id="value-${raidCount}" value="${presetValue}" placeholder="Valor" min="0" step="1">
-                    </div>
+                <div>
+                    <label style="font-size: 0.75em; color: #94a3b8;">Tiempo ${attemptNum} (seg o MM:SS):</label>
+                    <input type="text" id="time-${id}" value="${presetTime}" placeholder="Ej: 6.1 o 1:12">
+                </div>
+                <div>
+                    <label style="font-size: 0.75em; color: #94a3b8;">Recompensa (Diamantes):</label>
+                    <input type="number" id="value-${id}" value="${presetValue}" placeholder="Diamantes" min="0" step="1">
+                </div>
+                <div style="display: flex; align-items: flex-end; height: 100%;">
+                    <button onclick="removeAttempt('${id}')" class="danger">❌</button>
                 </div>
             `;
             container.appendChild(div);
-            updateRaidCounter();
-            renumberRaids();
+            reindexAttempts(diff);
         }
 
-        function removeRaid(id) {
-            const el = document.getElementById(`raid-${id}`);
+        function removeAttempt(id) {
+            const el = document.getElementById(`row-${id}`);
             if (el) {
+                const diff = id.split('-')[0];
                 el.remove();
-                renumberRaids();
-                updateRaidCounter();
+                reindexAttempts(diff);
             }
         }
 
-        function renumberRaids() {
-            const cards = document.querySelectorAll('.raid-card');
-            cards.forEach((card, index) => {
-                const headerSpan = card.querySelector('h4 span');
-                if (headerSpan) {
-                    headerSpan.textContent = `Tiempo ${index + 1} = (raid)`;
+        function reindexAttempts(diff) {
+            const container = document.getElementById(`attempts-${diff}`);
+            const rows = container.querySelectorAll('.attempt-row');
+            rows.forEach((row, index) => {
+                const label = row.querySelector('label');
+                if (label) {
+                    label.textContent = `Tiempo ${index + 1} (seg o MM:SS):`;
                 }
             });
         }
@@ -250,36 +247,15 @@
         function parseTime(timeStr) {
             if (!timeStr) return 0;
             const str = timeStr.toString().trim();
-
-            // Formato MM:SS.mmm
             const matchMS = str.match(/^(\d+):([0-5]?\d)\.(\d+)$/);
             if (matchMS) {
-                const min = parseInt(matchMS[1], 10) || 0;
-                const sec = parseInt(matchMS[2], 10) || 0;
-                const ms = parseInt(matchMS[3], 10) || 0;
-                return (min * 60 + sec) + (ms / 1000);
+                return (parseInt(matchMS[1], 10) * 60 + parseInt(matchMS[2], 10)) + (parseInt(matchMS[3], 10) / 1000);
             }
-
-            // Formato MM:SS
             const matchM = str.match(/^(\d+):([0-5]?\d)$/);
             if (matchM) {
-                const min = parseInt(matchM[1], 10) || 0;
-                const sec = parseInt(matchM[2], 10) || 0;
-                return min * 60 + sec;
+                return parseInt(matchM[1], 10) * 60 + parseInt(matchM[2], 10);
             }
-
-            // Segundos flotantes
             return parseFloat(str) || 0;
-        }
-
-        function median(arr) {
-            if (arr.length === 0) return 0;
-            const sorted = arr.slice().sort((a, b) => a - b);
-            const mid = Math.floor(sorted.length / 2);
-            if (sorted.length % 2 === 0) {
-                return (sorted[mid - 1] + sorted[mid]) / 2;
-            }
-            return sorted[mid];
         }
 
         function mean(arr) {
@@ -287,218 +263,208 @@
             return arr.reduce((a, b) => a + b, 0) / arr.length;
         }
 
-        // Filtro estadístico robusto (IQR / Outliers removal) para mayor exactitud en el promedio
+        // Filtro robusto IQR para detectar anomalías/wipes si varían mucho los tiempos (>2 segundos)
         function robustMean(arr) {
-            if (arr.length < 5) return mean(arr);
+            if (arr.length < 4) return mean(arr);
             const sorted = arr.slice().sort((a, b) => a - b);
             const q1 = sorted[Math.floor(sorted.length * 0.25)];
             const q3 = sorted[Math.floor(sorted.length * 0.75)];
             const iqr = q3 - q1;
             const lowerBound = q1 - 1.5 * iqr;
             const upperBound = q3 + 1.5 * iqr;
-
             const filtered = sorted.filter(x => x >= lowerBound && x <= upperBound);
             return filtered.length > 0 ? mean(filtered) : mean(arr);
         }
 
-        function analyzeZones() {
-            const zoneNameInput = document.getElementById('zoneName');
-            const zoneName = zoneNameInput.value.trim() || 'Zona sin nombre';
+        function analyzeRaid() {
+            const zoneName = document.getElementById('zoneName').value.trim() || 'Raid sin nombre';
+            const difficulties = ['normal', 'hard', 'nightmare'];
+            const diffData = {};
 
-            const times = [];
-            const values = [];
+            let hasAnyData = false;
 
-            const raidCards = document.querySelectorAll('.raid-card');
-            if (raidCards.length === 0) {
-                alert('Agrega al menos un raid para analizar.');
-                return;
-            }
+            difficulties.forEach(diff => {
+                const container = document.getElementById(`attempts-${diff}`);
+                const rows = container.querySelectorAll('.attempt-row');
+                const times = [];
+                const values = [];
 
-            raidCards.forEach(card => {
-                const id = card.id.split('-')[1];
-                const timeInput = document.getElementById(`time-${id}`);
-                const valueInput = document.getElementById(`value-${id}`);
+                rows.forEach(row => {
+                    const id = row.id.replace('row-', '');
+                    const timeVal = document.getElementById(`time-${id}`).value;
+                    const valVal = parseInt(document.getElementById(`value-${id}`).value, 10) || 0;
 
-                if (timeInput && valueInput) {
-                    const parsedTime = parseTime(timeInput.value);
-                    const parsedValue = parseInt(valueInput.value, 10) || 0;
-                    if (parsedTime > 0) {
-                        times.push(parsedTime);
-                        values.push(parsedValue);
+                    const parsedT = parseTime(timeVal);
+                    if (parsedT > 0) {
+                        times.push(parsedT);
+                        values.push(valVal);
+                        hasAnyData = true;
                     }
+                });
+
+                if (times.length > 0) {
+                    const avgTime = robustMean(times);
+                    const avgReward = mean(values);
+                    // Cálculo a 1 hora (3600 segundos / tiempo promedio por raid) * recompensa promedio
+                    const runsPerHour = avgTime > 0 ? (3600 / avgTime) : 0;
+                    const hourlyProfit = runsPerHour * avgReward;
+
+                    diffData[diff] = {
+                        times: times,
+                        values: values,
+                        avgTime: avgTime,
+                        avgReward: avgReward,
+                        runsPerHour: runsPerHour,
+                        hourlyProfit: hourlyProfit,
+                        attemptsCount: times.length
+                    };
                 }
             });
 
-            if (times.length === 0) {
-                alert('Por favor ingresa tiempos válidos mayores a 0.');
+            if (!hasAnyData) {
+                alert('Por favor ingresa al menos un tiempo y recompensa en alguna dificultad.');
                 return;
             }
 
-            if (times.length < 15) {
-                const confirmar = confirm(`Advertencia: Tienes ${times.length} raids. Se recomiendan al menos 15 resultados para una precisión estadística óptima.\n\n¿Deseas guardar y analizar de todas formas?`);
-                if (!confirmar) return;
-            }
+            // Guardar en localStorage
+            const allRaids = JSON.parse(localStorage.getItem('farmRaidsData')) || {};
+            allRaids[zoneName] = diffData;
+            localStorage.setItem('farmRaidsData', JSON.stringify(allRaids));
 
-            // Estadísticas avanzadas para mayor exactitud
-            const medianTime = median(times);
-            const rawMeanTime = mean(times);
-            const adjustedMeanTime = robustMean(times); // Promedio robusto filtrando outliers (malditos wipes o tirones de red)
-            const totalValue = values.reduce((a, b) => a + b, 0);
-            const totalTime = times.reduce((a, b) => a + b, 0);
-
-            // Eficiencia real basada en producción total / tiempo total acumulado (más preciso que media de ratios)
-            const efficiency = totalTime > 0 ? (totalValue / totalTime) : 0;
-
-            const zonesData = JSON.parse(localStorage.getItem('farmData')) || {};
-            zonesData[zoneName] = {
-                times: times,
-                values: values,
-                medianTime: medianTime,
-                meanTime: rawMeanTime,
-                adjustedMeanTime: adjustedMeanTime,
-                totalValue: totalValue,
-                totalTime: totalTime,
-                efficiency: efficiency
-            };
-            localStorage.setItem('farmData', JSON.stringify(zonesData));
-
-            showResults(zonesData);
-
-            // Limpiar inputs actuales de nueva zona
-            zoneNameInput.value = '';
-            document.getElementById('raidFieldsContainer').innerHTML = '';
-            raidCount = 0;
-            addRaidField();
+            showResults(allRaids);
         }
 
-        function showResults(zonesData) {
+        function showResults(allRaids) {
+            const zoneName = document.getElementById('zoneName').value.trim() || Object.keys(allRaids)[Object.keys(allRaids).length - 1];
+            const diffData = allRaids[zoneName] || Object.values(allRaids)[0];
+
             const resultsDiv = document.getElementById('results');
             const tableBody = document.getElementById('resultsTable');
             tableBody.innerHTML = '';
 
-            let bestEfficiency = -1;
-            let bestZone = '';
+            let bestProfit = -1;
+            let bestDiff = '';
 
-            Object.keys(zonesData).forEach(zone => {
-                const data = zonesData[zone];
-                const row = document.createElement('tr');
-                if (data.efficiency > bestEfficiency) {
-                    bestEfficiency = data.efficiency;
-                    bestZone = zone;
+            const diffNames = { normal: 'Normal', hard: 'Hard', nightmare: 'Nightmare' };
+
+            Object.keys(diffData).forEach(diff => {
+                const data = diffData[diff];
+                if (data.hourlyProfit > bestProfit) {
+                    bestProfit = data.hourlyProfit;
+                    bestDiff = diffNames[diff] || diff;
                 }
+
+                const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td><strong>${zone}</strong></td>
-                    <td>${data.times.length} raids</td>
-                    <td><span class="median-badge">${data.medianTime.toFixed(2)}s</span></td>
-                    <td>${data.adjustedMeanTime.toFixed(2)}s <span style="font-size:0.75em; color:#94a3b8;" title="Media cruda: ${data.meanTime.toFixed(2)}s">(robusto)</span></td>
-                    <td>${data.totalValue}</td>
-                    <td><strong style="color: #38bdf8;">${data.efficiency.toFixed(3)} valor/s</strong></td>
+                    <td><strong>${diffNames[diff] || diff}</strong></td>
+                    <td>${data.attemptsCount} intentos</td>
+                    <td>${data.avgTime.toFixed(2)}s</td>
+                    <td>${data.avgReward.toFixed(1)} diamantes</td>
+                    <td><strong style="color: #38bdf8; font-size: 1.1em;">${data.hourlyProfit.toFixed(1)} diamantes / hora</strong></td>
+                    <td><span class="badge">${data.runsPerHour.toFixed(1)} runs/hr</span></td>
                 `;
                 tableBody.appendChild(row);
             });
 
             resultsDiv.style.display = 'block';
-            document.getElementById('bestZoneText').textContent = `${bestZone} (Eficiencia: ${bestEfficiency.toFixed(3)} valor/s)`;
-
-            const banner = document.getElementById('bestZoneBanner');
-            banner.className = 'result-item best-zone';
+            document.getElementById('bestZoneText').textContent = `${bestDiff} (Rendimiento: ${bestProfit.toFixed(1)} diamantes por hora)`;
 
             const recText = document.getElementById('recommendationText');
-            const bestData = zonesData[bestZone];
             recText.innerHTML = `
                 <div class="section" style="background: #111827; margin-top: 15px;">
-                    <h3>📝 Análisis Estadístico Detallado</h3>
-                    <p>Para la zona óptima <strong>${bestZone}</strong>:</p>
-                    <ul>
-                        <li><strong>Muestras analizadas:</strong> ${bestData.times.length} ${bestData.times.length >= 15 ? '✓ (Óptimo)' : '⚠ (Menor a 15, precisión reducida)'}</li>
-                        <li><strong>Mediana de tiempo:</strong> ${bestData.medianTime.toFixed(2)}s (Valor central libre de valores extremos)</li>
-                        <li><strong>Promedio robusto:</strong> ${bestData.adjustedMeanTime.toFixed(2)}s (Filtrando picos anormales o wipes)</li>
-                        <li><strong>Eficiencia global real:</strong> ${bestData.efficiency.toFixed(3)} valor por segundo (Valor Total / Tiempo Total Acumulado)</li>
-                    </ul>
+                    <h3>💡 Conclusión del Farmeo</h3>
+                    <p>Para la raid analizada, la dificultad más eficiente para farmear durante <strong>1 hora continua</strong> es <strong>${bestDiff}</strong>, obteniendo aproximadamente <strong>${bestProfit.toFixed(1)} diamantes</strong>.</p>
+                    <p style="font-size: 0.9em; color: #94a3b8;">Nota: El sistema utiliza un promedio robusto para descartar picos anormales (como tirones o wipes) y calcula cuántas veces puedes completar la raid en 3600 segundos (1 hora).</p>
                 </div>
             `;
 
-            renderSavedZones(zonesData);
+            renderSavedRaids(allRaids);
         }
 
-        function renderSavedZones(zonesData) {
+        function renderSavedRaids(allRaids) {
             const container = document.getElementById('savedZonesContainer');
             container.innerHTML = '';
 
-            const keys = Object.keys(zonesData);
+            const keys = Object.keys(allRaids);
             if (keys.length === 0) {
-                container.innerHTML = '<p style="color: #94a3b8; font-style: italic;">No hay zonas guardadas todavía.</p>';
+                container.innerHTML = '<p style="color: #94a3b8; font-style: italic;">No hay raids guardadas todavía.</p>';
                 return;
             }
 
             keys.forEach(zone => {
-                const data = zonesData[zone];
+                const data = allRaids[zone];
                 const div = document.createElement('div');
                 div.className = 'saved-zone-card';
                 div.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                         <h4 style="margin: 0; color: #38bdf8; font-size: 1.1em;">🏰 ${zone}</h4>
                         <div>
-                            <button onclick="loadZoneToEditor('${zone}')" class="secondary" style="padding: 4px 10px; font-size: 12px; margin-right: 5px;">✏️ Editar / Ver Raids</button>
-                            <button onclick="deleteZone('${zone}')" class="danger">🗑️ Eliminar</button>
+                            <button onclick="loadRaidToEditor('${zone}')" class="secondary" style="padding: 4px 10px; font-size: 12px; margin-right: 5px;">✏️ Editar</button>
+                            <button onclick="deleteRaid('${zone}')" class="danger">🗑️ Eliminar</button>
                         </div>
                     </div>
-                    <p style="margin: 4px 0; font-size: 0.9em; color: #cbd5e1;"><strong>Raids registrados:</strong> ${data.times.length} | <strong>Eficiencia:</strong> ${data.efficiency.toFixed(3)} valor/s | <strong>Mediana:</strong> ${data.medianTime.toFixed(2)}s</p>
+                    <p style="margin: 4px 0; font-size: 0.9em; color: #cbd5e1;">Dificultades analizadas: ${Object.keys(data).join(', ').toUpperCase()}</p>
                 `;
                 container.appendChild(div);
             });
         }
 
-        function deleteZone(zoneName) {
-            if (confirm(`¿Estás seguro de eliminar la zona "${zoneName}"?`)) {
-                const zonesData = JSON.parse(localStorage.getItem('farmData')) || {};
-                delete zonesData[zoneName];
-                localStorage.setItem('farmData', JSON.stringify(zonesData));
+        function deleteRaid(zoneName) {
+            if (confirm(`¿Estás seguro de eliminar la raid "${zoneName}"?`)) {
+                const allRaids = JSON.parse(localStorage.getItem('farmRaidsData')) || {};
+                delete allRaids[zoneName];
+                localStorage.setItem('farmRaidsData', JSON.stringify(allRaids));
 
-                if (Object.keys(zonesData).length === 0) {
+                if (Object.keys(allRaids).length === 0) {
                     document.getElementById('results').style.display = 'none';
-                    localStorage.removeItem('farmData');
+                    localStorage.removeItem('farmRaidsData');
                 } else {
-                    showResults(zonesData);
+                    renderSavedRaids(allRaids);
                 }
-                renderSavedZones(zonesData);
             }
         }
 
-        function loadZoneToEditor(zoneName) {
-            const zonesData = JSON.parse(localStorage.getItem('farmData')) || {};
-            const data = zonesData[zoneName];
-            if (!data) return;
+        function loadRaidToEditor(zoneName) {
+            const allRaids = JSON.parse(localStorage.getItem('farmRaidsData')) || {};
+            const diffData = allRaids[zoneName];
+            if (!diffData) return;
 
             document.getElementById('zoneName').value = zoneName;
-            const container = document.getElementById('raidFieldsContainer');
-            container.innerHTML = '';
-            raidCount = 0;
 
-            for (let i = 0; i < data.times.length; i++) {
-                addRaidField(data.times[i], data.values[i]);
-            }
+            // Limpiar campos actuales
+            ['normal', 'hard', 'nightmare'].forEach(diff => {
+                document.getElementById(`attempts-${diff}`).innerHTML = '';
+                attemptCounters[diff] = 0;
+            });
+
+            // Rellenar con los datos guardados
+            Object.keys(diffData).forEach(diff => {
+                const d = diffData[diff];
+                for (let i = 0; i < d.times.length; i++) {
+                    addAttempt(diff, d.times[i], d.values[i]);
+                }
+            });
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function clearAllData() {
-            if (confirm('¿Estás seguro de borrar todas las zonas guardadas?')) {
-                localStorage.removeItem('farmData');
+            if (confirm('¿Estás seguro de borrar todas las raids guardadas?')) {
+                localStorage.removeItem('farmRaidsData');
                 document.getElementById('results').style.display = 'none';
-                document.getElementById('savedZonesContainer').innerHTML = '<p style="color: #94a3b8; font-style: italic;">No hay zonas guardadas todavía.</p>';
+                document.getElementById('savedZonesContainer').innerHTML = '<p style="color: #94a3b8; font-style: italic;">No hay raids guardadas todavía.</p>';
                 alert('Datos borrados correctamente.');
             }
         }
 
-        // Inicialización al cargar la página
+        // Inicializar al cargar
         document.addEventListener('DOMContentLoaded', function() {
-            const zonesData = JSON.parse(localStorage.getItem('farmData')) || {};
+            // Añadir un intento inicial por cada dificultad para comodidad
+            ['normal', 'hard', 'nightmare'].forEach(diff => addAttempt(diff));
 
-            if (Object.keys(zonesData).length > 0) {
-                showResults(zonesData);
-            } else {
-                addRaidField(); // Iniciar con un campo si no hay datos
+            const allRaids = JSON.parse(localStorage.getItem('farmRaidsData')) || {};
+            if (Object.keys(allRaids).length > 0) {
+                showResults(allRaids);
             }
         });
     </script>
